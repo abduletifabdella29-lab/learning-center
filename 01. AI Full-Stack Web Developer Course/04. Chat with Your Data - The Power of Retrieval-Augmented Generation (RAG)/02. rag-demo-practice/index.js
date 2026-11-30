@@ -3,8 +3,13 @@ import express from 'express';
 import { db } from './db/db.config.js';
 
 const app = express();
-
 const port = process.env.PORT || 3799;
+
+// Parse incoming JSON request bodies into req.body
+app.use(express.json());
+// Parse URL-encoded form bodies (e.g. HTML form submissions)
+app.use(express.urlencoded({ extended: true }));
+
 
 // Verify the DB connection before accepting traffic, then start listening
 const startServer = async () => {
