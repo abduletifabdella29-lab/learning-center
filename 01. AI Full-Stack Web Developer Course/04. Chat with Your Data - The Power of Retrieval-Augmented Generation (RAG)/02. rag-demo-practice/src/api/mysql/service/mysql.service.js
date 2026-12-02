@@ -1,6 +1,6 @@
 import { executeQuery } from '../../../../db/db.config.js';
 import { chunkText } from '../../../utils/chunk.js';
-// import { cosineSimilarity } from '../../../utils/cosine.js';
+import { cosineSimilarity } from '../../../utils/cosine.js';
 import {
   generateAnswer,
   getDocumentEmbedding,
@@ -10,6 +10,18 @@ import {
 // How many top matching chunks to feed to the model as context
 const TOP_K = 3;
 
+// Create the table on demand so the demo works on a fresh database.
+// The embedding is stored as a JSON array of numbers.
+const ensureTable = async () => {
+  await executeQuery(`
+    CREATE TABLE IF NOT EXISTS handbook_pages (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      content TEXT NOT NULL,
+      embedding JSON NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+};
 
 /**
  * Ingest: split text into chunks, embed each one, and store it in MySQL.
@@ -62,15 +74,15 @@ export const queryMysqlService = async question => {
   const questionEmbedding = await getQueryEmbedding(question);
 
   // Score every row by cosine similarity to the question
-//   const scored = rows.map(({ content, embedding }) => {
-//     const storedEmbedding =
-//       typeof embedding === 'string' ? JSON.parse(embedding) : embedding;
+  const scored = rows.map(({ content, embedding }) => {
+    const storedEmbedding =
+      typeof embedding === 'string' ? JSON.parse(embedding) : embedding;
 
-//     return {
-//       content,
-//       score: cosineSimilarity(questionEmbedding, storedEmbedding),
-//     };
-//   });
+    return {
+      content,
+      score: cosineSimilarity(questionEmbedding, storedEmbedding),
+    };
+  });
 
   // Keep the TOP_K highest-scoring chunks as grounding context
   scored.sort((a, b) => b.score - a.score);
